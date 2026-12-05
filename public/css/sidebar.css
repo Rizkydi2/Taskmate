@@ -1,0 +1,189 @@
+/* =========================================================
+   TASKMATE – NEUMORPHIC SIDEBAR
+   (diadaptasi dari "Neumorphic Sidebar UI", mendukung light/dark)
+========================================================= */
+
+:root {
+  --nm-bg: #eef0f3;
+  --nm-sd: #b8bcc3;               /* bayangan gelap */
+  --nm-sl: #ffffff;               /* bayangan terang */
+  --nm-sd-soft: rgba(198, 202, 209, .72);
+  --nm-sl-soft: rgba(255, 255, 255, .98);
+  --nm-dim: #6f7683;
+  --nm-bright: #2b3140;
+  --nm-line: #d4d8de;
+  --nm-a1: #1d3f8f;               /* aksen: biru navy logo */
+  --nm-a2: #2f6fe0;
+  --nm-badge: #f26b3a;            /* aksen: oranye logo */
+  --nm-smooth: cubic-bezier(.22, 1, .36, 1);
+  --nm-layout: cubic-bezier(.4, 0, .2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --nm-bg: #17181c; --nm-sd: #0b0c0e; --nm-sl: #25272e;
+    --nm-sd-soft: rgba(8, 9, 11, .75); --nm-sl-soft: rgba(44, 47, 56, .6);
+    --nm-dim: #9a9eaa; --nm-bright: #f3f4f6; --nm-line: #2c2e36;
+    --nm-a1: #2a55c0; --nm-a2: #4a86f0; --nm-badge: #ff7a4d;
+  }
+}
+:root[data-theme="dark"] {
+  --nm-bg: #17181c; --nm-sd: #0b0c0e; --nm-sl: #25272e;
+  --nm-sd-soft: rgba(8, 9, 11, .75); --nm-sl-soft: rgba(44, 47, 56, .6);
+  --nm-dim: #9a9eaa; --nm-bright: #f3f4f6; --nm-line: #2c2e36;
+  --nm-a1: #2a55c0; --nm-a2: #4a86f0; --nm-badge: #ff7a4d;
+}
+
+/* ---------- Area aplikasi (latar neumorphic) ---------- */
+.app-shell { background: var(--nm-bg); }
+
+/* ---------- Pembungkus (desktop) ---------- */
+.nm-wrap { flex-shrink: 0; padding: 20px 8px 20px 20px; }
+.nm-backdrop { display: none; }
+
+/* ---------- Sidebar ---------- */
+.nm-sidebar {
+  position: sticky;
+  top: 5rem;
+  height: calc(100vh - 6.5rem);
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 18px;
+  border-radius: 26px;
+  background: var(--nm-bg);
+  box-shadow: 10px 10px 22px var(--nm-sd), -10px -10px 22px var(--nm-sl);
+  transition: width .4s var(--nm-layout), padding .4s var(--nm-layout);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.nm-sidebar::-webkit-scrollbar { display: none; }
+.nm-sidebar, .nm-sidebar *, .nm-sidebar *::before, .nm-sidebar *::after { box-sizing: border-box; }
+.nm-sidebar > * { flex-shrink: 0; }   /* cegah label & pemisah menyusut saat konten panjang */
+
+/* ---------- Baris atas ---------- */
+.nm-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 24px; }
+
+.nm-brand {
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+  padding: 0 4px; border: 0; background: none; text-align: left;
+  font: inherit; cursor: pointer; transition: gap .35s var(--nm-layout);
+}
+.nm-brand-icon {
+  width: 44px; height: 44px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border-radius: 14px; background: var(--nm-bg);
+  box-shadow: 6px 7px 13px var(--nm-sd-soft), -6px -7px 13px var(--nm-sl-soft);
+  transition: transform .35s var(--nm-smooth), box-shadow .35s var(--nm-smooth);
+}
+.nm-brand:hover .nm-brand-icon { transform: scale(1.035); }
+.nm-brand:active .nm-brand-icon {
+  transform: scale(.96);
+  box-shadow: inset 3px 3px 6px var(--nm-sd-soft), inset -3px -3px 6px var(--nm-sl-soft);
+}
+.nm-brand-text {
+  min-width: 0; max-width: 160px; overflow: hidden; white-space: nowrap; opacity: 1;
+  transition: opacity .28s var(--nm-smooth), max-width .4s var(--nm-layout);
+}
+.nm-brand-name { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.2; letter-spacing: -.3px; color: var(--nm-bright); }
+.nm-brand-sub  { margin: 1px 0 0; font-size: 10px; font-weight: 500; letter-spacing: .6px; text-transform: uppercase; color: var(--nm-dim); }
+
+.nm-expand {
+  width: 30px; height: 30px; max-width: 30px; flex-shrink: 0;
+  display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px;
+  background: none; color: var(--nm-dim); font-size: 18px; cursor: pointer;
+  transition: transform .35s var(--nm-smooth), color .25s ease, opacity .28s ease,
+              max-width .4s var(--nm-layout), box-shadow .25s ease;
+}
+.nm-expand:hover { color: var(--nm-a2); box-shadow: 4px 4px 8px var(--nm-sd), -4px -4px 8px var(--nm-sl); transform: translateY(-1px); }
+.nm-expand:active { transform: scale(.94); box-shadow: inset 2px 2px 5px var(--nm-sd), inset -2px -2px 5px var(--nm-sl); }
+
+/* ---------- Label seksi & pemisah ---------- */
+.nm-label {
+  margin: 18px 8px 10px; overflow: hidden; white-space: nowrap;
+  font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--nm-dim);
+  transition: opacity .25s ease, height .4s var(--nm-layout), margin .4s var(--nm-layout);
+}
+.nm-top + .nm-label { margin-top: 4px; }
+.nm-divider { height: 1px; margin: 18px 4px; background: var(--nm-line); transition: margin .4s var(--nm-layout); }
+.nm-spacer { flex: 1 1 auto; min-height: 12px; }
+
+/* ---------- Item menu ---------- */
+.nm-item {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  margin-bottom: 6px; padding: 11px 14px;
+  border: 0; border-radius: 15px; background: none; text-align: left;
+  font: inherit; font-size: 14px; font-weight: 500; text-decoration: none;
+  color: var(--nm-dim); cursor: pointer;
+  transition: color .16s var(--nm-smooth), background .16s var(--nm-smooth),
+              box-shadow .16s var(--nm-smooth), transform .16s var(--nm-smooth),
+              padding .2s var(--nm-layout), gap .2s var(--nm-layout);
+}
+.nm-item i { width: 20px; flex-shrink: 0; font-size: 17px; text-align: center; transition: color .28s var(--nm-smooth); }
+.nm-text {
+  flex: 1; max-width: 160px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 1;
+  transition: opacity .28s var(--nm-smooth), max-width .4s var(--nm-layout);
+}
+.nm-count {
+  min-width: 18px; height: 18px; padding: 0 5px; flex-shrink: 0;
+  display: grid; place-items: center; border-radius: 9px;
+  background: var(--nm-badge); color: #fff; font-size: 10px; font-weight: 700;
+  transition: transform .25s var(--nm-smooth);
+}
+.nm-item:not(.active):hover {
+  color: var(--nm-bright);
+  box-shadow: inset 3px 3px 6px var(--nm-sd), inset -3px -3px 6px var(--nm-sl);
+}
+.nm-item:not(.active):hover i { color: var(--nm-bright); }
+.nm-item:not(.active):hover .nm-count { transform: scale(1.06); }
+.nm-item:focus-visible, .nm-brand:focus-visible, .nm-expand:focus-visible { outline: 2px solid var(--nm-a2); outline-offset: 2px; }
+.nm-item:active { transform: scale(.985); }
+
+.nm-item.active {
+  color: #fff;
+  background: linear-gradient(145deg, var(--nm-a1), var(--nm-a2));
+  box-shadow: 4px 6px 14px rgba(29, 63, 143, .28);
+}
+.nm-item.active:hover {
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, .3), inset -2px -2px 5px rgba(255, 255, 255, .15), 6px 6px 14px var(--nm-sd);
+}
+
+/* =========================================================
+   MODE CIUT (collapsed) – hanya desktop
+========================================================= */
+@media (min-width: 1024px) {
+  html[data-sb="1"] .nm-sidebar { width: 88px; padding: 22px 12px; }
+  html[data-sb="1"] .nm-brand { gap: 0; }
+  html[data-sb="1"] .nm-brand-text { max-width: 0; opacity: 0; }
+  html[data-sb="1"] .nm-top { justify-content: center; }
+  html[data-sb="1"] .nm-expand { opacity: 0; max-width: 0; box-shadow: none; pointer-events: none; }
+  html[data-sb="1"] .nm-label { opacity: 0; height: 0; margin: 8px 0; }
+  html[data-sb="1"] .nm-item { gap: 0; justify-content: center; padding: 11px; }
+  html[data-sb="1"] .nm-text { max-width: 0; opacity: 0; }
+  html[data-sb="1"] .nm-count { display: none; }
+  html[data-sb="1"] .nm-group-matkul { display: none; }
+}
+
+/* =========================================================
+   RESPONSIF – tablet & ponsel: sidebar menjadi laci (drawer)
+========================================================= */
+@media (max-width: 1023px) {
+  .nm-wrap {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 60;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-115%); visibility: hidden;
+    transition: transform .35s var(--nm-smooth), visibility 0s linear .35s;
+  }
+  .nm-wrap.open { transform: none; visibility: visible; transition-delay: 0s; }
+  .nm-sidebar { position: relative; top: 0; height: 100%; width: min(290px, 86vw); }
+  .nm-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 55;
+    background: rgba(10, 12, 16, .5); opacity: 0; pointer-events: none; transition: opacity .3s ease;
+  }
+  .nm-backdrop.open { opacity: 1; pointer-events: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nm-wrap, .nm-wrap *, .nm-backdrop { transition: none !important; animation: none !important; }
+}
