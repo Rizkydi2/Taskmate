@@ -31,4 +31,11 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'llm' => [
+        'api_url' => env('LLM_API_URL'),
+        'api_key' => env('LLM_API_KEY'),
+        'model' => env('LLM_MODEL', 'gpt-4o-mini'),
+        'timeout' => (int) env('LLM_TIMEOUT', 10),
+    ],
+
 ];
