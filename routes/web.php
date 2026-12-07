@@ -5,6 +5,7 @@ use App\Http\Controllers\AiAssistantController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MoodleController;
 use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/masuk', [AuthController::class, 'masukProses'])->name('masuk.proses');
     Route::get('/daftar', [AuthController::class, 'daftar'])->name('daftar');
     Route::post('/daftar', [AuthController::class, 'daftarProses'])->name('daftar.proses');
+    Route::post('/masuk/moodle', [MoodleController::class, 'loginWithMoodle'])->name('moodle.login');
 });
 
 // Logout (TM-02)
@@ -39,6 +41,10 @@ Route::prefix('pengguna')
         Route::put('/tugas/{task}', [TaskController::class, 'update'])->whereNumber('task')->name('tugas.perbarui');
         Route::patch('/tugas/{task}/selesai', [TaskController::class, 'toggleComplete'])->whereNumber('task')->name('tugas.toggle');
         Route::delete('/tugas/{task}', [TaskController::class, 'destroy'])->whereNumber('task')->name('tugas.hapus');
+
+        // Sinkronisasi Moodle LMS (backend siap dipakai frontend & Postman)
+        Route::post('/moodle/hubungkan', [MoodleController::class, 'connect'])->name('moodle.connect');
+        Route::post('/moodle/sinkron', [MoodleController::class, 'sync'])->name('moodle.sync');
     });
 
 // Halaman admin (TM-03 & FR-08)

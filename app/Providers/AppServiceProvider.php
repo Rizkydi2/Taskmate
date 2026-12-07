@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Services\Ai\ExternalLlmAdapter;
 use App\Services\Ai\LlmClientInterface;
+use App\Services\Moodle\MoodleClientInterface;
+use App\Services\Moodle\MoodleHttpClient;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
@@ -17,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(LlmClientInterface::class, ExternalLlmAdapter::class);
+        $this->app->bind(MoodleClientInterface::class, MoodleHttpClient::class);
     }
 
     /**

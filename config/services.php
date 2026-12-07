@@ -38,4 +38,11 @@ return [
         'timeout' => (int) env('LLM_TIMEOUT', 10),
     ],
 
+    'moodle' => [
+        'url' => rtrim((string) env('MOODLE_URL', ''), '/'),
+        'service' => env('MOODLE_SERVICE', 'moodle_mobile_app'),
+        'token' => env('MOODLE_TOKEN'),
+        'timeout' => (int) env('MOODLE_TIMEOUT', 15),
+    ],
+
 ];

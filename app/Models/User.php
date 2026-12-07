@@ -25,6 +25,10 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'moodle_user_id',
+        'moodle_username',
+        'moodle_token',
+        'moodle_synced_at',
     ];
 
     /**
@@ -35,6 +39,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'moodle_token',
     ];
 
     /**
@@ -45,7 +50,15 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
+        'moodle_user_id' => 'integer',
+        'moodle_token' => 'encrypted',
+        'moodle_synced_at' => 'datetime',
     ];
+
+    public function hasMoodleConnected(): bool
+    {
+        return filled($this->moodle_token) && $this->moodle_user_id !== null;
+    }
 
     public function isAdmin(): bool
     {

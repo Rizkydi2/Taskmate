@@ -24,6 +24,9 @@ class Task extends Model
         'Low',
     ];
 
+    public const SOURCE_MANUAL = 'manual';
+    public const SOURCE_MOODLE = 'moodle';
+
     protected $fillable = [
         'user_id',
         'title',
@@ -33,11 +36,16 @@ class Task extends Model
         'status',
         'priority',
         'completed_at',
+        'source',
+        'moodle_assignment_id',
+        'moodle_course_id',
     ];
 
     protected $casts = [
         'deadline' => 'datetime',
         'completed_at' => 'datetime',
+        'moodle_assignment_id' => 'integer',
+        'moodle_course_id' => 'integer',
     ];
 
     public function user(): BelongsTo
