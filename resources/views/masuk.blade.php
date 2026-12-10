@@ -42,12 +42,120 @@
 
         <p class="or abs in" style="--t:676;--l:321;--w:274;--d:.62s">- atau -</p>
 
-        {{-- Tombol Moodle: tampilan saja (belum terhubung ke login Moodle) --}}
-        <a class="btn btn-moodle abs in" href="{{ route('dashboard') }}" style="--t:724;--l:188;--w:540;--d:.68s">
+        {{-- Tombol Moodle: membuka popup login akun Moodle -> POST /masuk/moodle --}}
+        <a class="btn btn-moodle abs in" id="openMoodleModal" href="#moodle-login" style="--t:724;--l:188;--w:540;--d:.68s">
             <img src="{{ asset('images/logo-moodle.svg') }}" alt="" width="40" height="40">
             <span>Masuk dengan Moodle</span>
         </a>
 
         <p class="switch abs in" style="--t:822;--l:321;--w:274;--d:.75s"><span>Belum punya akun?</span> <a href="{{ route('daftar') }}">Daftar</a></p>
     </div>
+
+    {{-- Popup Login Moodle (terhubung ke POST /masuk/moodle tanpa mengubah layout halaman Masuk) --}}
+    @php
+        $bukaMoodle = $errors->has('moodle') || old('_moodle_form') === '1';
+    @endphp
+    <div id="moodleModal" class="mdl-overlay {{ $bukaMoodle ? 'is-open' : '' }}" role="dialog" aria-modal="true" aria-labelledby="mdlTitle" aria-hidden="{{ $bukaMoodle ? 'false' : 'true' }}">
+        <div class="mdl-card">
+            <button type="button" class="mdl-close" id="closeMoodleModal" aria-label="Tutup">&times;</button>
+
+            <div class="mdl-head">
+                <img src="{{ asset('images/logo-moodle.svg') }}" alt="" width="36" height="36">
+                <div>
+                    <h2 id="mdlTitle">Masuk dengan Moodle</h2>
+                    <p>Akun mahasiswa dan tugas kuliah dari Moodle otomatis tersinkron ke TaskMate.</p>
+                </div>
+            </div>
+
+            @if ($errors->has('moodle'))
+                <div class="mdl-alert" role="alert">{{ $errors->first('moodle') }}</div>
+            @endif
+
+            <form method="POST" action="{{ route('moodle.login') }}" id="moodleLoginForm">
+                @csrf
+                <input type="hidden" name="_moodle_form" value="1">
+
+                <div class="mdl-group">
+                    <label for="moodle_username">Username Moodle</label>
+                    <input id="moodle_username" name="username" type="text" value="{{ old('username') }}" placeholder="Contoh: mhs1" autocomplete="username" required>
+                    @if ($errors->has('username'))
+                        <span class="mdl-err">{{ $errors->first('username') }}</span>
+                    @endif
+                </div>
+
+                <div class="mdl-group">
+                    <label for="moodle_password">Password Moodle</label>
+                    <input id="moodle_password" name="password" type="password" placeholder="Masukkan password Moodle" autocomplete="current-password" required>
+                    @if (old('_moodle_form') === '1' && $errors->has('password'))
+                        <span class="mdl-err">{{ $errors->first('password') }}</span>
+                    @endif
+                </div>
+
+                <div class="mdl-actions">
+                    <button type="button" class="mdl-cancel" id="cancelMoodleModal">Batal</button>
+                    <button type="submit" class="mdl-submit" id="submitMoodleBtn">Masuk &amp; Sinkronkan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <style>
+        .mdl-overlay{position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:20px;background:rgba(11,16,32,.52);backdrop-filter:blur(4px)}
+        .mdl-overlay.is-open{display:grid}
+        .mdl-card{position:relative;width:100%;max-width:440px;padding:28px;border-radius:20px;background:#fff;box-shadow:0 24px 60px rgba(11,16,32,.25);font-family:'Rubik',sans-serif;color:#17181c}
+        .mdl-close{position:absolute;top:14px;right:16px;border:0;background:transparent;font-size:26px;line-height:1;color:#6f7683;cursor:pointer;padding:4px 8px;border-radius:8px}
+        .mdl-close:hover{background:#f1f4f9;color:#17181c}
+        .mdl-head{display:flex;align-items:center;gap:14px;margin-bottom:18px;padding-right:24px}
+        .mdl-head h2{margin:0 0 4px;font-family:'Lexend',sans-serif;font-size:20px;font-weight:700;color:#0b1020}
+        .mdl-head p{margin:0;font-size:13px;line-height:1.45;color:#5c6475}
+        .mdl-alert{margin-bottom:14px;padding:10px 12px;border-radius:10px;background:#fff1f1;border:1px solid #f7c6c6;color:#c93232;font-size:13px}
+        .mdl-group{margin-bottom:14px}
+        .mdl-group label{display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:#2b3140}
+        .mdl-group input{width:100%;box-sizing:border-box;padding:11px 14px;border:1.5px solid #d5dceb;border-radius:12px;font:inherit;font-size:14px;outline:none;transition:border-color .15s}
+        .mdl-group input:focus{border-color:#2f6fe0}
+        .mdl-err{display:block;margin-top:5px;font-size:12px;color:#c93232}
+        .mdl-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+        .mdl-cancel,.mdl-submit{padding:11px 18px;border-radius:12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border:0}
+        .mdl-cancel{background:#eef2f8;color:#2b3140}
+        .mdl-cancel:hover{background:#e2e8f2}
+        .mdl-submit{background:#2f6fe0;color:#fff}
+        .mdl-submit:hover{background:#245bc2}
+        .mdl-submit:disabled{opacity:.65;cursor:wait}
+    </style>
+
+    <script>
+        (function () {
+            var modal = document.getElementById('moodleModal');
+            var openBtn = document.getElementById('openMoodleModal');
+            var closeBtn = document.getElementById('closeMoodleModal');
+            var cancelBtn = document.getElementById('cancelMoodleModal');
+            var form = document.getElementById('moodleLoginForm');
+            var submitBtn = document.getElementById('submitMoodleBtn');
+            var userInp = document.getElementById('moodle_username');
+            if (!modal || !openBtn) return;
+
+            function buka(e) {
+                if (e) e.preventDefault();
+                modal.classList.add('is-open');
+                modal.setAttribute('aria-hidden', 'false');
+                if (userInp) setTimeout(function () { userInp.focus(); }, 50);
+            }
+            function tutup() {
+                modal.classList.remove('is-open');
+                modal.setAttribute('aria-hidden', 'true');
+            }
+
+            openBtn.addEventListener('click', buka);
+            if (closeBtn) closeBtn.addEventListener('click', tutup);
+            if (cancelBtn) cancelBtn.addEventListener('click', tutup);
+            modal.addEventListener('click', function (e) { if (e.target === modal) tutup(); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal.classList.contains('is-open')) tutup(); });
+            if (form && submitBtn) {
+                form.addEventListener('submit', function () {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = 'Menyinkronkan…';
+                });
+            }
+        })();
+    </script>
 @endsection

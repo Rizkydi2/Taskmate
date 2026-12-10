@@ -29,7 +29,7 @@ class MoodleController extends Controller
         } catch (MoodleApiException $e) {
             return back()
                 ->withErrors(['moodle' => $e->getMessage()])
-                ->onlyInput('username');
+                ->onlyInput('username', '_moodle_form');
         }
 
         $user = $result['user'];
