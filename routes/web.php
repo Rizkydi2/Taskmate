@@ -17,6 +17,7 @@ Route::controller(TaskmateController::class)->group(function () {
         Route::get('/dashboard', 'dashboard')->name('dashboard');
         Route::get('/tugas', 'tugasIndex')->name('tugas.index');
         Route::get('/tugas/tambah', 'tugasTambah')->name('tugas.tambah');
+        Route::get('/tugas/saran-ai', 'tugasSaran')->name('tugas.saran');
         Route::get('/tugas/tinjau-saran-ai', 'tugasTinjau')->name('tugas.tinjau');
         Route::post('/tugas', 'tugasSimpan')->name('tugas.simpan');
         Route::get('/tugas/{id}', 'tugasDetail')->whereNumber('id')->name('tugas.detail');

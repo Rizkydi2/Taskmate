@@ -16,29 +16,29 @@ class TaskmateController extends Controller
     /* ------------------------------------------------------------------
      |  Halaman publik
      * ----------------------------------------------------------------*/
-    public function beranda()
-{
-    // Data ringkas untuk mockup dashboard di beranda (sama seperti halaman dashboard)
-    $now = now('Asia/Jakarta');
-    $semua = $this->semuaTugas();
-    $aktif = $semua->where('status', '!=', 'Selesai');
-    $mingguIni = $aktif->filter(fn ($t) => $t->deadline->between($now, $now->copy()->addDays(7)));
+            public function beranda()
+    {
+        // Data ringkas untuk mockup dashboard di beranda (sama seperti halaman dashboard)
+        $now = now('Asia/Jakarta');
+        $semua = $this->semuaTugas();
+        $aktif = $semua->where('status', '!=', 'Selesai');
+        $mingguIni = $aktif->filter(fn ($t) => $t->deadline->between($now, $now->copy()->addDays(7)));
 
-    return view('beranda', [
-        'statistik' => [
-            ['label' => 'Total tugas', 'angka' => $semua->count(), 'kelas' => ''],
-            ['label' => 'Belum selesai', 'angka' => $aktif->count(), 'kelas' => ''],
-            ['label' => 'Selesai', 'angka' => $semua->count() - $aktif->count(), 'kelas' => ''],
-            ['label' => 'Jatuh tempo 7 hari', 'angka' => $mingguIni->count(), 'kelas' => ''],
-            ['label' => 'Terlambat', 'angka' => $semua->where('terlambat', true)->count(), 'kelas' => 'text-warn'],
-        ],
-        'perPrioritas' => $semua->countBy('prioritas'),
-        'perMatkul' => $aktif->countBy('matkul'),
-        'perStatus' => collect(self::STATUS)->mapWithKeys(
-            fn ($st) => [$st => $semua->where('status', $st)->count()]
-        ),
-    ]);
-}
+        return view('beranda', [
+            'statistik' => [
+                ['label' => 'Total tugas', 'angka' => $semua->count(), 'kelas' => ''],
+                ['label' => 'Belum selesai', 'angka' => $aktif->count(), 'kelas' => ''],
+                ['label' => 'Selesai', 'angka' => $semua->count() - $aktif->count(), 'kelas' => ''],
+                ['label' => 'Jatuh tempo 7 hari', 'angka' => $mingguIni->count(), 'kelas' => ''],
+                ['label' => 'Terlambat', 'angka' => $semua->where('terlambat', true)->count(), 'kelas' => 'text-warn'],
+            ],
+            'perPrioritas' => $semua->countBy('prioritas'),
+            'perMatkul' => $aktif->countBy('matkul'),
+            'perStatus' => collect(self::STATUS)->mapWithKeys(
+                fn ($st) => [$st => $semua->where('status', $st)->count()]
+            ),
+        ]);
+    }
 
     public function masuk()
     {
@@ -46,23 +46,27 @@ class TaskmateController extends Controller
     }
 
     public function masukProses(Request $r)
-    {
-        $r->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'min:8'],
-        ], [
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
-            'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Email atau password tidak valid.',
-        ]);
+{
+    $r->validate([
+        'email' => ['required', 'email'],
+        'password' => ['required', 'min:8'],
+    ], [
+        'email.required' => 'Masukkan alamat email yang valid',
+        'email.email' => 'Masukkan alamat email yang valid',
+        'password.required' => 'Masukkan password',
+        'password.min' => 'Email atau password tidak valid.',
+    ]);
 
-        // DEMO: email yang mengandung "admin" masuk sebagai Admin
-        $admin = (bool) preg_match('/admin/i', $r->email);
-        session(['role' => $admin ? 'admin' : 'user']);
+    // DEMO: email yang mengandung "admin" masuk sebagai Admin
+    $admin = (bool) preg_match('/admin/i', $r->email);
+    // di masukProses(), ganti baris session(['role' => ...]) dengan:
+session([
+    'role' => $admin ? 'admin' : 'user',
+    'nama' => strstr($r->email, '@', true),   // DEMO: nama diambil dari bagian depan email
+]);
 
-        return redirect()->route($admin ? 'admin.log' : 'dashboard');
-    }
+    return redirect()->route($admin ? 'admin.log' : 'dashboard');
+}
 
     public function daftar()
     {
@@ -70,28 +74,29 @@ class TaskmateController extends Controller
     }
 
     public function daftarProses(Request $r)
-    {
-        $r->validate([
-            'nama' => ['required'],
-            'email' => ['required', 'email', 'not_in:mahasiswa@taskmate.id'],
-            'password' => ['required', 'min:8'],
-            'password_confirmation' => ['nullable', 'same:password'],
-        ], [
-            'nama.required' => 'Nama lengkap wajib diisi.',
-            'email.required' => 'Format email tidak valid.',
-            'email.email' => 'Format email tidak valid.',
-            'email.not_in' => 'Email sudah terdaftar.',
-            'password.required' => 'Password minimal 8 karakter.',
-            'password.min' => 'Password minimal 8 karakter.',
-            'password_confirmation.same' => 'Konfirmasi password tidak sama.',
-        ]);
+{
+    $r->validate([
+        'email' => ['required', 'email', 'not_in:mahasiswa@taskmate.id'],
+        'phone' => ['required', 'regex:/^\+?[0-9\s-]{8,15}$/'],
+        'password' => ['required', 'min:8'],
+    ], [
+        'email.required' => 'Masukkan alamat email yang valid',
+        'email.email' => 'Masukkan alamat email yang valid',
+        'email.not_in' => 'Email sudah terdaftar.',
+        'phone.required' => 'Masukkan nomor HP yang valid',
+        'phone.regex' => 'Masukkan nomor HP yang valid',
+        'password.required' => 'Minimal 8 karakter',
+        'password.min' => 'Minimal 8 karakter',
+    ]);
 
-        return redirect()->route('masuk')->with('status', 'Akun berhasil dibuat. Silakan masuk.');
-    }
+    // TODO: simpan pengguna ke database saat backend dibuat
+    return redirect()->route('masuk')->with('status', 'Akun berhasil dibuat. Silakan masuk.');
+}
 
     public function keluar()
     {
-        session()->forget('role');
+        // di keluar():
+session()->forget(['role', 'nama']);
 
         return redirect()->route('masuk');
     }
@@ -109,12 +114,18 @@ class TaskmateController extends Controller
             ->sortBy('deadline')
             ->values();
 
+        $urut = fn ($c) => $c->sortBy('deadline')->values();
         $statistik = [
-            ['label' => 'Total tugas', 'angka' => $semua->count(), 'kelas' => ''],
-            ['label' => 'Belum selesai', 'angka' => $aktif->count(), 'kelas' => ''],
-            ['label' => 'Selesai', 'angka' => $semua->count() - $aktif->count(), 'kelas' => ''],
-            ['label' => 'Jatuh tempo 7 hari', 'angka' => $mingguIni->count(), 'kelas' => ''],
-            ['label' => 'Terlambat', 'angka' => $semua->where('terlambat', true)->count(), 'kelas' => 'text-warn'],
+            ['key' => 'total', 'label' => 'Total tugas', 'angka' => $semua->count(), 'kelas' => '', 'ikon' => 'ti-list-details',
+                'desk' => 'Semua tugas yang tercatat di akunmu.', 'items' => $urut($semua)],
+            ['key' => 'belum', 'label' => 'Belum selesai', 'angka' => $aktif->count(), 'kelas' => '', 'ikon' => 'ti-hourglass',
+                'desk' => 'Tugas berstatus Belum Dikerjakan atau Sedang Dikerjakan.', 'items' => $urut($aktif)],
+            ['key' => 'selesai', 'label' => 'Selesai', 'angka' => $semua->count() - $aktif->count(), 'kelas' => '', 'ikon' => 'ti-circle-check',
+                'desk' => 'Tugas yang sudah kamu tandai selesai.', 'items' => $urut($semua->where('status', 'Selesai'))],
+            ['key' => 'minggu', 'label' => 'Jatuh tempo 7 hari', 'angka' => $mingguIni->count(), 'kelas' => '', 'ikon' => 'ti-calendar-time',
+                'desk' => 'Tugas belum selesai dengan deadline dalam 7 hari ke depan.', 'items' => $mingguIni],
+            ['key' => 'terlambat', 'label' => 'Terlambat', 'angka' => $semua->where('terlambat', true)->count(), 'kelas' => 'text-warn', 'ikon' => 'ti-alarm',
+                'desk' => 'Tugas belum selesai yang deadline-nya sudah lewat.', 'items' => $urut($semua->where('terlambat', true))],
         ];
 
         return $this->tampil('pengguna.dashboard', [
@@ -166,22 +177,38 @@ class TaskmateController extends Controller
 
     public function tugasTambah()
     {
-        return $this->tampil('pengguna.tugas-form', [
-            'mode' => 'tambah',
-            'tugas' => null,
-            'saran' => null,
-            'gagal' => false,
-        ]);
+        return redirect()->route('tugas.index', ['tambah' => 1]);
     }
 
+     public function tugasSaran(Request $r)
+    {
+        $d = $r->validate([
+            'judul' => ['required', 'max:100'],
+            'matkul' => ['required', 'max:100'],
+            'deadline' => ['required', 'date'],
+        ], [
+            'judul.required' => 'Isi judul, mata kuliah, dan deadline lebih dulu.',
+            'matkul.required' => 'Isi judul, mata kuliah, dan deadline lebih dulu.',
+            'deadline.required' => 'Isi judul, mata kuliah, dan deadline lebih dulu.',
+            'deadline.date' => 'Format deadline tidak valid.',
+            'judul.max' => 'Judul maksimal 100 karakter. Persingkat judul.',
+            'matkul.max' => 'Mata kuliah maksimal 100 karakter.',
+        ]);
+
+        $deadline = Carbon::parse($d['deadline'], 'Asia/Jakarta');
+
+        return response()->json([
+            'saran' => $this->buatSaran($d['judul'], $d['matkul'], $deadline, $r->boolean('gagal')),
+        ]);
+    }
     public function tugasTinjau(Request $r)
     {
         $gagal = $r->boolean('gagal');
 
         if ($r->hasAny(['judul', 'matkul', 'deadline'])) {
             if (! $r->filled('judul') || ! $r->filled('matkul') || ! $r->filled('deadline')) {
-                return redirect()->route('tugas.tambah')
-                    ->withInput($r->only('judul', 'matkul', 'deadline'))
+                                return redirect()->route('tugas.index')
+                    ->withInput($r->only('judul', 'matkul', 'deadline') + ['_form' => 'tambah'])
                     ->withErrors(['ai' => 'Isi judul, mata kuliah, dan deadline lebih dulu.']);
             }
             $judul = $r->input('judul');
@@ -208,12 +235,26 @@ class TaskmateController extends Controller
         ]);
     }
 
-    public function tugasSimpan(Request $r)
+        public function tugasSimpan(Request $r)
     {
-        $this->validasiTugas($r);
+        $d = $this->validasiTugas($r);
 
-        // TODO: simpan ke database (Eloquent) saat backend dibuat
-        return redirect()->route('tugas.index')->with('status', 'Tugas disimpan (demo, belum ke database).');
+        // DEMO tanpa database: tugas baru disimpan sementara di sesi agar sidebar, daftar, dan dashboard ikut berubah.
+        // TODO: ganti dengan simpan ke database (Eloquent) saat backend dibuat.
+        $baru = session('tugas_baru', []);
+        $baru[] = [
+            'id' => 100 + count($baru) + 1,
+            'judul' => $d['judul'],
+            'matkul' => trim($d['matkul']),
+            'deadline' => Carbon::parse($d['deadline'], 'Asia/Jakarta')->toIso8601String(),
+            'status' => $d['status'],
+            'prioritas' => $d['prioritas'],
+            'tag' => array_values($d['tag'] ?? []),
+            'deskripsi' => $d['deskripsi'] ?? '',
+        ];
+        session(['tugas_baru' => $baru]);
+
+        return redirect()->route('tugas.index')->with('status', 'Tugas ditambahkan (demo: tersimpan sementara di sesi, belum ke database).');
     }
 
     public function tugasDetail($id)
@@ -231,12 +272,30 @@ class TaskmateController extends Controller
         ]);
     }
 
-    public function tugasPerbarui(Request $r, $id)
+       public function tugasPerbarui(Request $r, $id)
     {
         $this->cariTugas($id);
-        $this->validasiTugas($r);
+        $d = $this->validasiTugas($r);
 
-        return redirect()->route('tugas.detail', $id)->with('status', 'Tugas diperbarui (demo, belum ke database).');
+        // DEMO tanpa database: perubahan disimpan sementara di sesi. TODO: ganti dengan update Eloquent.
+        $ubah = session('tugas_ubah', []);
+        $ubah[(int) $id] = [
+            'judul' => $d['judul'],
+            'matkul' => trim($d['matkul']),
+            'deadline' => Carbon::parse($d['deadline'], 'Asia/Jakarta')->toIso8601String(),
+            'status' => $d['status'],
+            'prioritas' => $d['prioritas'],
+            'tag' => array_values($d['tag'] ?? []),
+            'deskripsi' => $d['deskripsi'] ?? '',
+        ];
+        session(['tugas_ubah' => $ubah]);
+
+        // Dari popup (Daftar Tugas) kembali ke daftar; dari halaman Ubah lama ke halaman detail
+        $tujuan = $r->input('_form') === 'ubah'
+            ? redirect()->route('tugas.index')
+            : redirect()->route('tugas.detail', $id);
+
+        return $tujuan->with('status', 'Tugas diperbarui (demo: tersimpan sementara di sesi, belum ke database).');
     }
 
     public function tugasToggle($id)
@@ -346,7 +405,7 @@ class TaskmateController extends Controller
         return ['ai' => ! $gagal, 'g' => $tag, 'p' => $prioritas, 'ct' => true, 'cp' => true, 'r' => $alasan];
     }
 
-    private function semuaTugas(): Collection
+        private function semuaTugas(): Collection
     {
         $now = now('Asia/Jakarta');
         $d = fn (int $hari, int $jam = 23, int $menit = 59) => $now->copy()->addDays($hari)->setTime($jam, $menit);
@@ -358,7 +417,26 @@ class TaskmateController extends Controller
             ['id' => 4, 'judul' => 'Analisis FFT dan DCT', 'matkul' => 'Image Processing', 'deadline' => $d(6), 'status' => 'Sedang Dikerjakan', 'prioritas' => 'High', 'tag' => ['analisis', 'colab'], 'deskripsi' => '', 'selesai' => null],
             ['id' => 5, 'judul' => 'Proyek Sistem Terdistribusi', 'matkul' => 'Sistem Terdistribusi', 'deadline' => $d(14), 'status' => 'Belum Dikerjakan', 'prioritas' => 'Low', 'tag' => [], 'deskripsi' => '', 'selesai' => null],
             ['id' => 6, 'judul' => 'Rangkuman Bab 4', 'matkul' => 'Basis Data', 'deadline' => $d(-5), 'status' => 'Selesai', 'prioritas' => 'Medium', 'tag' => ['rangkuman'], 'deskripsi' => '', 'selesai' => $d(-6, 20, 0)],
-        ])->map(function ($t) {
+        ])->concat(
+            // tugas yang ditambahkan lewat popup (sementara di sesi)
+            collect(session('tugas_baru', []))->map(fn ($t) => $t + [
+                'selesai' => $t['status'] === 'Selesai' ? $now->copy() : null,
+            ])->map(function ($t) {
+                $t['deadline'] = Carbon::parse($t['deadline'])->setTimezone('Asia/Jakarta');
+
+                return $t;
+            })
+        )->map(function ($t) use ($now) {
+            // perubahan dari popup Ubah (sementara di sesi)
+            if ($o = session('tugas_ubah.'.$t['id'])) {
+                $t = array_merge($t, $o, [
+                    'deadline' => Carbon::parse($o['deadline'])->setTimezone('Asia/Jakarta'),
+                    'selesai' => $o['status'] === 'Selesai' ? ($t['selesai'] ?? $now->copy()) : null,
+                ]);
+            }
+
+            return $t;
+        })->map(function ($t) {
             $t = (object) $t;
             $t->terlambat = $t->status !== 'Selesai' && $t->deadline->isPast();
             $t->kelas_status = match ($t->status) {

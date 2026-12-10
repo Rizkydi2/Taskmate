@@ -1,0 +1,132 @@
+/* =========================================================
+   TASKMATE – TOPBAR AUTO-HIDE (di sebelah sidebar, tab lebar di tengah)
+========================================================= */
+
+:root { --tb-h: 2.75rem; }   /* tinggi topbar */
+
+/* Ruang yang disediakan di atas konten, agar topbar tidak menutupi judul/tombol */
+.tb-reserve { padding-top: calc(var(--tb-h) + env(safe-area-inset-top, 0px)); }
+
+/* Jarak antara topbar dan judul halaman */
+:root { --tb-gap: .5rem; }
+.tb-reserve > .mx-auto:first-child { padding-top: var(--tb-gap); }
+
+/* ---------- Topbar ---------- */
+.tb-bar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 40;
+  height: calc(var(--tb-h) + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--hd);
+  color: #fff;
+  border-radius: 0 0 0 18px;
+  transform: translateY(-100%);   /* tersembunyi: hanya tab yang mengintip */
+  transition: transform .45s var(--nm-smooth), left .4s var(--nm-layout), box-shadow .45s ease;
+}
+.tb-bar.is-open {
+  transform: none;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
+}
+
+/* Desktop: topbar mulai tepat di kanan sidebar (ikut saat sidebar diciutkan) */
+@media (min-width: 1024px) {
+  .tb-bar { left: 288px; }                         /* 20 + 260 + 8 */
+  html[data-sb="1"] .tb-bar { left: 116px; }       /* 20 + 88 + 8  */
+}
+
+/* Isi topbar: nama pengguna di kiri, tombol Keluar di kanan */
+.tb-inner {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  height: var(--tb-h); padding: 0 1rem;
+  visibility: hidden; opacity: 0;
+  transition: opacity .25s ease, visibility 0s linear .45s;
+}
+.tb-bar.is-open .tb-inner {
+  visibility: visible; opacity: 1;
+  transition-delay: .12s, 0s;
+}
+@media (min-width: 640px) { .tb-inner { padding: 0 1.5rem; } }
+
+.tb-user {
+  min-width: 0; flex: 1;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 13px; color: rgba(255, 255, 255, .65);
+}
+.tb-user strong { color: #fff; font-weight: 600; }
+
+/* ---------- Tab tengah berisi logo ---------- */
+.tb-tab {
+  position: absolute; top: 100%; left: 50%;
+  width: 96px; height: 34px;
+  transform: translateX(-50%);
+  display: grid; place-items: center;
+  padding: 0; border: 0;
+  border-radius: 0 0 18px 18px;
+  background: var(--hd);
+  cursor: pointer;
+}
+/* Tab dilebarkan: memanjang di antara judul halaman (kiri) dan tombol aksi (kanan) */
+@media (min-width: 640px) {
+  .tb-tab { width: clamp(120px, calc(100% - 500px), 640px); }
+}
+.tb-tab:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+
+/* Sudut cekung di kiri-kanan tab agar menyatu dengan bar */
+.tb-tab::before, .tb-tab::after {
+  content: ""; position: absolute; top: 0;
+  width: 14px; height: 14px; pointer-events: none;
+}
+.tb-tab::before { right: 100%; background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--hd) 14px); }
+.tb-tab::after  { left: 100%;  background: radial-gradient(circle at 100% 100%, transparent 13.5px, var(--hd) 14px); }
+
+/* Logo UP / DOWN ditumpuk lalu saling berganti */
+.tb-tab img {
+  grid-area: 1 / 1;
+  display: block; height: 20px; width: auto;
+  filter: brightness(0) invert(1);
+  transition: opacity .3s ease, transform .4s var(--nm-smooth);
+}
+.tb-tab .tb-down { opacity: 0; transform: translateY(-6px); }
+.tb-bar.is-open .tb-tab .tb-up   { opacity: 0; transform: translateY(6px); }
+.tb-bar.is-open .tb-tab .tb-down { opacity: 1; transform: none; }
+
+/* ---------- Tombol Keluar (animasi hover) ---------- */
+.tb-logout {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 14px 5px 16px;
+  border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: 999px;
+  background: transparent; color: #fff;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: color .3s ease, border-color .3s ease, transform .3s var(--nm-smooth), box-shadow .3s ease;
+}
+/* Lapisan putih yang menyapu dari kiri saat hover */
+.tb-logout::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: #fff;
+  transform: translateX(-101%);
+  transition: transform .4s var(--nm-smooth);
+}
+.tb-logout i { transition: transform .35s var(--nm-smooth); }
+.tb-logout:hover, .tb-logout:focus-visible {
+  color: #1C1D21; border-color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .3);
+}
+.tb-logout:hover::before, .tb-logout:focus-visible::before { transform: none; }
+.tb-logout:hover i, .tb-logout:focus-visible i { transform: translateX(4px); }
+.tb-logout:active { transform: scale(.96); }
+.tb-logout:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---------- Sidebar tidak tertutup, jadi naik sedikit ---------- */
+@media (min-width: 1024px) {
+  .app-shell .nm-sidebar { top: 1rem; height: calc(100vh - 2rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-bar, .tb-tab img, .tb-inner, .tb-logout, .tb-logout::before, .tb-logout i { transition: none; }
+}
+
+@media (max-width: 1023px) { .tb-inner { padding-left: 62px; } }

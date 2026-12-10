@@ -187,3 +187,81 @@
 @media (prefers-reduced-motion: reduce) {
   .nm-wrap, .nm-wrap *, .nm-backdrop { transition: none !important; animation: none !important; }
 }
+
+/* =========================================================
+   SIDEBAR DINAMIS – tinggi mengikuti isi menu
+   Mata kuliah baru otomatis menambah menu; jika terlalu panjang,
+   hanya daftar mata kuliah yang bergulir (tombol tema & Keluar tetap terlihat).
+========================================================= */
+.nm-sidebar > .nm-group-matkul {
+  display: flex; flex-direction: column;
+  flex: 0 1 auto; min-height: 0; overflow: hidden;
+}
+/* Judul "Mata Kuliah" tetap di tempat (tidak ikut menyusut/bergulir); hanya daftarnya yang bergulir */
+.nm-group-matkul > .nm-divider,
+.nm-group-matkul > .nm-label { flex-shrink: 0; }
+.nm-group-matkul .nm-matkul-list {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: none;
+  margin: 0 -8px; padding: 4px 8px;   /* ruang agar bayangan item aktif tidak terpotong */
+}
+.nm-group-matkul .nm-matkul-list::-webkit-scrollbar { display: none; }
+
+@media (min-width: 1024px) {
+  .app-shell .nm-wrap .nm-sidebar {
+    height: auto;
+    max-height: calc(100vh - 2rem);
+    top: 1rem;
+    overflow-y: hidden;
+  }
+  .app-shell .nm-wrap .nm-sidebar .nm-spacer { flex: 0 0 12px; }   /* tidak lagi mendorong tombol ke dasar */
+}
+
+/* ---- Mode ciut: tinggi sidebar sama dengan ukuran aslinya (penuh layar), tombol tema & Keluar di dasar ---- */
+@media (min-width: 1024px) {
+  .app-shell .nm-wrap .nm-sidebar {
+    transition: width .4s var(--nm-layout), padding .4s var(--nm-layout), min-height .4s var(--nm-layout);
+  }
+  html[data-sb="1"] .app-shell .nm-wrap .nm-sidebar { min-height: calc(100vh - 2rem); }
+  html[data-sb="1"] .app-shell .nm-wrap .nm-sidebar .nm-spacer { flex: 1 1 auto; }
+}
+
+/* =========================================================
+   TOMBOL MENU (ponsel & tablet) – terpisah dari topbar
+========================================================= */
+.nm-fab { display: none; }
+@media (max-width: 1023px) {
+  .nm-fab {
+    position: fixed; z-index: 45;
+    top: calc(env(safe-area-inset-top, 0px) + 2px); left: 10px;
+    width: 40px; height: 40px;
+    display: grid; place-items: center;
+    border: 0; border-radius: 50%; cursor: pointer;
+    background: var(--nm-bg); color: var(--nm-bright); font-size: 20px;
+    box-shadow: 4px 4px 10px var(--nm-sd-soft), -4px -4px 10px var(--nm-sl-soft);
+    transition: transform .2s var(--nm-smooth), opacity .2s ease;
+  }
+  .nm-fab:active { transform: scale(.92); }
+  html[style*="overflow: hidden"] .nm-fab { opacity: 0; pointer-events: none; }   /* disembunyikan saat laci/popup terbuka */
+
+  /* Laci menu: selalu di atas topbar & bisa digulir pada layar pendek */
+  .nm-wrap { z-index: 60; overscroll-behavior: contain; }
+  .nm-sidebar { max-height: 100%; overflow-y: auto; }
+}
+
+/* =========================================================
+   LACI MENU DI PONSEL – lebih ringkas agar daftar Mata Kuliah punya ruang gulir lebih besar
+========================================================= */
+@media (max-width: 1023px) {
+  .nm-sidebar { padding: 16px 14px; }
+  .nm-top { margin-bottom: 12px; }
+  .nm-label { margin: 10px 8px 6px; }
+  .nm-top + .nm-label { margin-top: 2px; }
+  .nm-divider { margin: 10px 4px; }
+  .nm-item { padding: 9px 12px; margin-bottom: 3px; }
+
+  /* daftar mata kuliah selalu punya tinggi minimal (±4 item); jika layar terlalu pendek, seluruh laci ikut bisa digulir */
+  .nm-group-matkul .nm-matkul-list { min-height: 11rem; }
+  .nm-sidebar > .nm-group-matkul { flex: 1 1 auto; }
+}

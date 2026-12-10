@@ -30,6 +30,10 @@
 
 <div class="nm-backdrop" id="nmBackdrop"></div>
 
+<button type="button" class="nm-fab" id="nmFab" onclick="nmDrawer(true)" aria-label="Buka menu" aria-controls="sidebar">
+    <i class="ti ti-menu-2"></i>
+</button>
+
 <div class="nm-wrap" id="nmWrap">
     <nav class="nm-sidebar" id="sidebar" aria-label="Menu utama">
 
@@ -55,20 +59,19 @@
         @else
             <div class="nm-label">Menu</div>
 
+                        {{-- <div class="nm-label">Menu</div> --}}
+
             <a href="{{ route('dashboard') }}" class="{{ $kelas(request()->routeIs('dashboard')) }}" title="Dashboard">
                 <i class="ti ti-layout-dashboard"></i><span class="nm-text">Dashboard</span>
             </a>
             <a href="{{ route('tugas.index') }}"
-               class="{{ $kelas(($diTugas && $tanpaFilter) || request()->routeIs('tugas.detail')) }}" title="Daftar Tugas">
+               class="{{ $kelas(($diTugas && $tanpaFilter) || request()->routeIs('tugas.detail', 'tugas.ubah')) }}" title="Daftar Tugas">
                 <i class="ti ti-list-check"></i><span class="nm-text">Daftar Tugas</span>
                 <span class="nm-count">{{ $semuaTugas->count() }}</span>
             </a>
-            <a href="{{ route('tugas.tambah') }}" class="{{ $kelas(request()->routeIs('tugas.tambah', 'tugas.ubah')) }}" title="Tambah Tugas">
-                <i class="ti ti-plus"></i><span class="nm-text">Tambah Tugas</span>
-            </a>
-            <a href="{{ route('tugas.tinjau') }}" class="{{ $kelas(request()->routeIs('tugas.tinjau')) }}" title="Tinjau Saran AI">
+            {{-- <a href="{{ route('tugas.tinjau') }}" class="{{ $kelas(request()->routeIs('tugas.tinjau')) }}" title="Tinjau Saran AI">
                 <i class="ti ti-sparkles"></i><span class="nm-text">Tinjau Saran AI</span>
-            </a>
+            </a> --}}
 
             <div class="nm-divider"></div>
 
@@ -85,13 +88,17 @@
                 <div class="nm-divider"></div>
 
                 <div class="nm-label">Mata Kuliah</div>
-                @foreach ($perMatkul as $nama => $jumlah)
-                    <a href="{{ route('tugas.index', ['matkul' => $nama]) }}"
-                       class="{{ $kelas($diTugas && $filterMatkul === $nama) }}" title="{{ $nama }}">
-                        <i class="ti ti-book-2"></i><span class="nm-text">{{ $nama }}</span>
-                        <span class="nm-count">{{ $jumlah }}</span>
-                    </a>
-                @endforeach
+
+                {{-- Hanya daftar ini yang bergulir; teks "Mata Kuliah" di atasnya tetap --}}
+                <div class="nm-matkul-list">
+                    @foreach ($perMatkul as $nama => $jumlah)
+                        <a href="{{ route('tugas.index', ['matkul' => $nama]) }}"
+                           class="{{ $kelas($diTugas && $filterMatkul === $nama) }}" title="{{ $nama }}">
+                            <i class="ti ti-book-2"></i><span class="nm-text">{{ $nama }}</span>
+                            <span class="nm-count">{{ $jumlah }}</span>
+                        </a>
+                    @endforeach
+                </div>
             </div>
         @endif
 
