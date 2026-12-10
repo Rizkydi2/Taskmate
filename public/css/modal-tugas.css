@@ -1,0 +1,248 @@
+/* =========================================================
+   TASKMATE – POPUP TAMBAH TUGAS + PANEL TINJAU SARAN AI
+   Memakai variabel tema proyek: --sf --ink --mu --ln --soft --br --on --or --warn
+========================================================= */
+
+:root { --tm-ease: cubic-bezier(.22, 1, .36, 1); }
+.tm-overlay, .tm-overlay *, .tm-overlay *::before, .tm-overlay *::after { box-sizing: border-box; }
+
+/* ---------- Latar & posisi ---------- */
+.tm-overlay {
+  position: fixed; inset: 0; z-index: 70;
+  display: flex; overflow-y: auto;
+  padding: 24px 16px;
+  background: rgba(10, 12, 16, .55);
+  backdrop-filter: blur(3px);
+}
+.tm-stage {
+  margin: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 100%;
+}
+
+/* ---------- Kartu popup ---------- */
+.tm-card {
+  position: relative; flex: none;
+  width: 100%; max-width: 480px;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid var(--ln);
+  background: var(--sf); color: var(--ink);
+  padding: 28px 28px 24px;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .45);
+}
+/* Cahaya oranye lembut di bagian atas (seperti referensi) */
+.tm-card::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 200px; pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--or) 22%, var(--sf)) 0%, var(--sf) 100%);
+}
+.tm-card > * { position: relative; }
+
+.tm-close {
+  position: absolute !important; top: 14px; right: 14px;
+  width: 34px; height: 34px; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: transparent; color: var(--mu);
+  font-size: 18px; cursor: pointer; transition: background .2s, color .2s;
+}
+.tm-close:hover { background: var(--soft); color: var(--ink); }
+
+.tm-icon {
+  width: 64px; height: 64px; margin: 0 auto; display: grid; place-items: center;
+  border-radius: 50%; color: #fff; font-size: 28px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--or) 65%, #fff), var(--or) 55%, color-mix(in srgb, var(--or) 75%, #b93a00));
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--or) 22%, transparent), 0 10px 24px color-mix(in srgb, var(--or) 45%, transparent);
+}
+.tm-title { margin: 18px 0 6px; text-align: center; font-size: 21px; font-weight: 700; }
+.tm-sub { margin: 0 auto; max-width: 340px; text-align: center; font-size: 13px; line-height: 1.5; color: var(--mu); }
+.tm-sep { height: 1px; margin: 20px 0; background: var(--ln); }
+
+/* ---------- Form ---------- */
+.tm-form { display: flex; flex-direction: column; gap: 16px; }
+.tm-grid { display: grid; gap: 16px; }
+@media (min-width: 560px) { .tm-grid { grid-template-columns: 1fr 1fr; } }
+
+.tm-lb { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.tm-lb small { font-weight: 500; color: var(--mu); }
+
+.tm-inp {
+  width: 100%; min-height: 44px; padding: 0 14px;
+  border-radius: 12px; border: 1px solid var(--ln);
+  background: var(--sf); color: var(--ink);
+  font: inherit; font-size: 14px; outline: none;
+  box-shadow: 0 1px 2px rgba(20, 22, 28, .05);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+textarea.tm-inp { padding: 10px 14px; resize: vertical; line-height: 1.5; }
+.tm-inp::placeholder { color: var(--mu); opacity: .8; }
+.tm-inp:focus, .tm-inp:focus-within {
+  border-color: var(--or);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--or) 22%, transparent);
+}
+.tm-inp.tm-err { border-color: var(--warn); }
+.tm-er { margin: 5px 0 0; font-size: 12px; color: var(--warn); }
+
+.tm-sel { position: relative; }
+.tm-sel select { appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer; }
+.tm-sel i { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--mu); }
+
+.tm-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; }
+.tm-tags input { flex: 1; min-width: 8rem; border: 0; background: transparent; outline: none; font: inherit; font-size: 14px; color: var(--ink); height: 30px; }
+.tm-chip {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 3px 4px 3px 10px; border-radius: 999px;
+  background: var(--soft); font-size: 12px; font-weight: 500;
+}
+.tm-chip button { border: 0; background: none; color: var(--mu); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 5px; }
+.tm-chip button:hover { color: var(--warn); }
+
+.tm-note { margin: 0; font-size: 12px; color: var(--mu); }
+.tm-warn { margin: 0; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--ln); font-size: 12px; color: var(--mu); }
+
+/* ---------- Tombol ---------- */
+.tm-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 40px; padding: 0 16px; border-radius: 12px;
+  border: 1px solid var(--ln); background: var(--sf); color: var(--ink);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background .2s, transform .15s, box-shadow .2s, border-color .2s;
+}
+.tm-btn:hover { background: var(--soft); }
+.tm-btn:active { transform: scale(.97); }
+.tm-btn:disabled { opacity: .6; cursor: wait; }
+.tm-btn--ai { border-color: color-mix(in srgb, var(--or) 45%, var(--ln)); }
+.tm-btn--ai i { color: var(--or); }
+.tm-btn--ai:hover { border-color: var(--or); }
+.tm-btn--sm { min-height: 32px; padding: 0 12px; font-size: 12px; border-radius: 10px; }
+
+.tm-primary {
+  flex: 1; min-height: 46px; border-radius: 12px;
+  border: 1px solid var(--br);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--br) 86%, #777), var(--br));
+  color: var(--on); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 8px 18px rgba(0, 0, 0, .22);
+  transition: transform .15s, box-shadow .2s, opacity .2s;
+}
+.tm-primary:hover { opacity: .92; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 10px 22px rgba(0, 0, 0, .28); }
+.tm-primary:active { transform: scale(.985); }
+.tm-actions { display: flex; gap: 10px; margin-top: 4px; }
+.tm-actions .tm-btn { min-height: 46px; }
+
+/* ---------- Panel Tinjau Saran AI (di sebelah popup) ---------- */
+.tm-side {
+  flex: none; width: 100%;
+  display: grid; grid-template-rows: 0fr;
+  opacity: 0; transform: translateY(-12px); pointer-events: none;
+  transition: grid-template-rows .45s var(--tm-ease), opacity .3s ease, transform .45s var(--tm-ease);
+}
+.tm-side > div { min-height: 0; overflow: hidden; padding-top: 0; }
+.tm-side.is-open { grid-template-rows: 1fr; opacity: 1; transform: none; pointer-events: auto; }
+.tm-side.is-open > div { padding-top: 16px; }
+
+@media (min-width: 1024px) {
+  .tm-stage { flex-direction: row; align-items: flex-start; }
+  .tm-side {
+    display: block; width: 0; overflow: hidden;
+    transform: translateX(-28px);
+    transition: width .5s var(--tm-ease), opacity .35s ease, transform .5s var(--tm-ease);
+  }
+  .tm-side > div { width: 436px; padding: 0 0 0 16px; }
+  .tm-side.is-open > div { padding-top: 0; }
+  .tm-side.is-open { width: 436px; transform: none; }
+}
+
+.tm-card--side { max-width: 420px; padding: 22px 22px 20px; border: 2px solid var(--br); }
+.tm-card--side::before { height: 120px; }
+.tm-side-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.tm-side-head h3 { margin: 0; flex: 1; font-size: 16px; font-weight: 700; }
+.tm-side-badge {
+  width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: #fff; font-size: 17px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--or) 65%, #fff), var(--or));
+}
+.tm-src { padding: 3px 10px; border-radius: 999px; background: var(--soft); font-size: 11px; font-weight: 600; }
+.tm-src--ai { background: var(--br); color: var(--on); }
+.tm-cb { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.tm-cb input { accent-color: var(--or); width: 15px; height: 15px; }
+.tm-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 7px 10px; border-radius: 12px; border: 1px solid var(--ln); background: var(--sf); }
+.tm-reason { padding: 10px 14px; border-radius: 12px; background: var(--soft); font-size: 13px; line-height: 1.5; }
+.tm-side-box { display: flex; flex-direction: column; gap: 16px; }
+
+.tm-loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 36px 0; font-size: 13px; color: var(--mu); }
+.tm-spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ln); border-top-color: var(--or); animation: tm-spin .7s linear infinite; }
+@keyframes tm-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-side, .tm-inp, .tm-btn, .tm-primary { transition: none; }
+  .tm-spin { animation-duration: 1.5s; }
+}
+
+/* ---------- Animasi buka / tutup popup (dipakai x-transition Alpine) ---------- */
+.tm-o-run { transition: opacity .3s ease; }
+.tm-o-from { opacity: 0; }
+.tm-o-to { opacity: 1; }
+.tm-s-run { transition: opacity .3s ease, transform .45s var(--tm-ease); }
+.tm-s-from { opacity: 0; transform: translateY(18px) scale(.96); }
+.tm-s-to { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .tm-o-run, .tm-s-run { transition: none; } }
+
+/* ---------- Dropdown Mata Kuliah (pilih dari yang pernah diinput / ketik baru) ---------- */
+.tm-combo { position: relative; }
+.tm-combo-btn {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 36px; height: 36px; display: grid; place-items: center;
+  border: 0; border-radius: 10px; background: transparent; color: var(--mu); cursor: pointer;
+}
+.tm-combo-btn:hover { background: var(--soft); color: var(--ink); }
+.tm-combo-btn i { transition: transform .25s var(--tm-ease); }
+.tm-combo-list {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20;
+  margin: 0; padding: 6px; list-style: none;
+  max-height: 200px; overflow-y: auto;                 /* scroll ke bawah jika daftar panjang */
+  border-radius: 14px; border: 1px solid var(--ln); background: var(--sf);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .35);
+  scrollbar-width: thin;
+}
+.tm-combo-opt {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+}
+.tm-combo-opt i { color: var(--mu); }
+.tm-combo-opt:hover, .tm-combo-opt.is-on { background: var(--soft); }
+.tm-combo-opt.is-sel { font-weight: 700; }
+.tm-combo-opt.is-sel i { color: var(--or); }
+.tm-combo-empty { padding: 10px; font-size: 12px; color: var(--mu); }
+
+/* ---------- Popup info kartu statistik (Dashboard) ---------- */
+.tm-card--info { max-width: 560px; }
+.tm-info-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.tm-info-num { margin-right: auto; font-size: 34px; font-weight: 800; line-height: 1; }
+.tm-info-num small { display: block; margin-top: 4px; font-size: 12px; font-weight: 500; color: var(--mu); }
+.tm-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--soft); font-size: 12px; font-weight: 600; }
+.tm-dot { width: 8px; height: 8px; border-radius: 50%; }
+.tm-info-list { margin: 0; padding: 0; list-style: none; max-height: 340px; overflow-y: auto; scrollbar-width: thin; border-radius: 14px; border: 1px solid var(--ln); }
+.tm-info-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--ln); }
+.tm-info-row:last-child { border-bottom: 0; }
+.tm-info-row:hover { background: var(--soft); }
+.tm-info-main { flex: 1; min-width: 0; }
+.tm-info-main a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; color: var(--ink); text-decoration: none; }
+.tm-info-main a:hover { text-decoration: underline; }
+.tm-info-main p { margin: 2px 0 0; font-size: 12px; color: var(--mu); }
+.tm-info-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 11px; color: var(--mu); white-space: nowrap; }
+.tm-info-empty { padding: 28px 14px; text-align: center; font-size: 13px; color: var(--mu); }
+
+/* ---------- Popup Detail Tugas ---------- */
+.tm-card--detail { max-width: 520px; }
+.tm-detail-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.tm-detail-list { margin: 0; border-radius: 14px; border: 1px solid var(--ln); background: var(--sf); }
+.tm-detail-row { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--ln); font-size: 14px; }
+.tm-detail-row:last-child { border-bottom: 0; }
+.tm-detail-row dt { font-weight: 700; font-size: 13px; }
+.tm-detail-row dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.tm-detail-row dd small { color: var(--mu); }
+@media (max-width: 480px) { .tm-detail-row { grid-template-columns: 1fr; gap: 2px; } }
+.tm-detail-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.tm-detail-actions form { flex: 1 1 160px; display: flex; }
+.tm-detail-actions .tm-primary { width: 100%; }
+.tm-detail-actions .tm-btn { flex: 0 0 auto; text-decoration: none; }
+.tm-detail-link { display: block; margin-top: 12px; text-align: center; font-size: 12px; color: var(--mu); }
+.tm-detail-link:hover { color: var(--ink); }

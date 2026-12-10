@@ -29,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Carbon::setLocale('id');
 
-        View::composer('partials.sidebar', function ($view) {
+        View::composer(['partials.sidebar', 'partials.modal-tugas'], function ($view) {
             if (! array_key_exists('semuaTugas', $view->getData())) {
                 $user = Auth::user();
                 $semuaTugas = ($user && $user->isUser())

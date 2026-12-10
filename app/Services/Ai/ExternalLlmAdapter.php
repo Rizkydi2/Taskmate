@@ -10,6 +10,67 @@ class ExternalLlmAdapter implements LlmClientInterface
 {
     public function suggestTaskAttributes(array $payload): array
     {
+        // TM-12 / FR-05 AC3: Strict whitelist — 0 nama pengguna, email, phone, ID akun, atau password
+        $minimalPayload = $this->whitelistTaskPayload($payload);
+
+        [$decoded, $latencyMs] = $this->callLlm(
+            systemPrompt: 'Kembalikan JSON valid dengan field: tags (array 1-5 string maks 30 karakter), priority ("High"|"Medium"|"Low"), reason (string bahasa Indonesia maks 200 karakter).',
+            userPayload: $minimalPayload,
+        );
+
+        return [
+            'tags' => is_array($decoded['tags'] ?? null) ? $decoded['tags'] : [],
+            'priority' => (string) ($decoded['priority'] ?? ''),
+            'reason' => (string) ($decoded['reason'] ?? ''),
+            'latency_ms' => $latencyMs,
+        ];
+    }
+
+    public function generateWeeklySummary(array $tasks): array
+    {
+        // TM-12 / FR-05 AC3: Strict whitelist untuk setiap item tugas
+        $minimalTasks = array_values(array_map(
+            fn (array $item) => $this->whitelistTaskPayload($item),
+            $tasks
+        ));
+
+        [$decoded, $latencyMs] = $this->callLlm(
+            systemPrompt: 'Buat ringkasan tugas kuliah mingguan singkat dalam bahasa Indonesia berdasarkan daftar tugas 7 hari ke depan. Kembalikan JSON valid dengan field: summary (string).',
+            userPayload: ['tasks' => $minimalTasks],
+        );
+
+        return [
+            'summary' => (string) ($decoded['summary'] ?? ''),
+            'latency_ms' => $latencyMs,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, string>
+     */
+    private function whitelistTaskPayload(array $payload): array
+    {
+        $clean = [
+            'title' => (string) ($payload['title'] ?? ''),
+            'course_name' => (string) ($payload['course_name'] ?? ''),
+            'deadline' => (string) ($payload['deadline'] ?? ''),
+        ];
+
+        $description = isset($payload['description']) ? trim((string) $payload['description']) : '';
+        if ($description !== '') {
+            $clean['description'] = mb_substr($description, 0, 500);
+        }
+
+        return $clean;
+    }
+
+    /**
+     * @param  array<string, mixed>  $userPayload
+     * @return array{0: array<string, mixed>, 1: int}
+     */
+    private function callLlm(string $systemPrompt, array $userPayload): array
+    {
         $apiUrl = (string) config('services.llm.api_url');
         $apiKey = (string) config('services.llm.api_key');
         $model = (string) config('services.llm.model', 'gpt-4o-mini');
@@ -18,14 +79,6 @@ class ExternalLlmAdapter implements LlmClientInterface
         if ($apiUrl === '' || $apiKey === '') {
             throw new RuntimeException('LLM_NOT_CONFIGURED');
         }
-
-        // Payload minimal sesuai FR-05 AC3: 0 nama pengguna, email, ID akun, atau password
-        $minimalPayload = array_filter([
-            'title' => $payload['title'],
-            'course_name' => $payload['course_name'],
-            'deadline' => $payload['deadline'],
-            'description' => $payload['description'] ?? null,
-        ], fn ($v) => $v !== null && $v !== '');
 
         $start = microtime(true);
 
@@ -38,11 +91,11 @@ class ExternalLlmAdapter implements LlmClientInterface
                     'messages' => [
                         [
                             'role' => 'system',
-                            'content' => 'Kembalikan JSON valid dengan field: tags (array 1-5 string maks 30 karakter), priority ("High"|"Medium"|"Low"), reason (string bahasa Indonesia maks 200 karakter).',
+                            'content' => $systemPrompt,
                         ],
                         [
                             'role' => 'user',
-                            'content' => json_encode($minimalPayload, JSON_UNESCAPED_UNICODE),
+                            'content' => json_encode($userPayload, JSON_UNESCAPED_UNICODE),
                         ],
                     ],
                     'response_format' => ['type' => 'json_object'],
@@ -64,11 +117,6 @@ class ExternalLlmAdapter implements LlmClientInterface
             throw new RuntimeException('BAD_JSON');
         }
 
-        return [
-            'tags' => is_array($decoded['tags'] ?? null) ? $decoded['tags'] : [],
-            'priority' => (string) ($decoded['priority'] ?? ''),
-            'reason' => (string) ($decoded['reason'] ?? ''),
-            'latency_ms' => $latencyMs,
-        ];
+        return [$decoded, $latencyMs];
     }
 }

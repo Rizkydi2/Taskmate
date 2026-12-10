@@ -38,7 +38,10 @@ class AuthController extends Controller
 
         /** @var User $user */
         $user = Auth::user();
-        $request->session()->put('role', $user->role);
+        $request->session()->put([
+            'role' => $user->role,
+            'nama' => $user->name,
+        ]);
 
         if ($user->isAdmin()) {
             $request->session()->forget('url.intended');
@@ -65,17 +68,25 @@ class AuthController extends Controller
     public function daftarProses(RegisterRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $email = Str::lower(trim($data['email']));
+        $nama = isset($data['nama']) && trim((string) $data['nama']) !== ''
+            ? trim((string) $data['nama'])
+            : (strstr($email, '@', true) ?: 'Pengguna');
 
         $user = User::create([
-            'name' => trim($data['nama']),
-            'email' => Str::lower(trim($data['email'])),
+            'name' => $nama,
+            'email' => $email,
+            'phone' => isset($data['phone']) && trim((string) $data['phone']) !== '' ? trim((string) $data['phone']) : null,
             'password' => $data['password'],
             'role' => User::ROLE_USER,
         ]);
 
         Auth::login($user);
         $request->session()->regenerate();
-        $request->session()->put('role', $user->role);
+        $request->session()->put([
+            'role' => $user->role,
+            'nama' => $user->name,
+        ]);
 
         return redirect()
             ->route('dashboard')

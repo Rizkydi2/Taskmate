@@ -37,15 +37,29 @@ class AuthAndAuthorizationTest extends TestCase
         User::factory()->create(['email' => 'terdaftar@taskmate.id']);
 
         $response = $this->from(route('daftar'))->post(route('daftar.proses'), [
-            'nama' => '',
             'email' => 'terdaftar@taskmate.id',
+            'phone' => 'abc',
             'password' => '1234567',
             'password_confirmation' => 'beda',
         ]);
 
         $response->assertRedirect(route('daftar'));
-        $response->assertSessionHasErrors(['nama', 'email', 'password', 'password_confirmation']);
+        $response->assertSessionHasErrors(['email', 'phone', 'password', 'password_confirmation']);
         $this->assertGuest();
+
+        // Form frontend baru (email, phone, password tanpa field nama) harus berhasil
+        $ok = $this->post(route('daftar.proses'), [
+            'email' => 'mahasiswa.baru@campus.ac.id',
+            'phone' => '081234567890',
+            'password' => 'rahasia123',
+        ]);
+        $ok->assertRedirect(route('dashboard'));
+        $this->assertDatabaseHas('users', [
+            'email' => 'mahasiswa.baru@campus.ac.id',
+            'phone' => '081234567890',
+            'role' => User::ROLE_USER,
+        ]);
+        $this->assertSame('mahasiswa.baru', session('nama'));
     }
 
     public function test_tm02_login_pengguna_dan_admin_serta_pesan_galat_generik(): void

@@ -8,7 +8,7 @@
         <div class="app-shell flex min-h-[70vh]">
             @include('partials.sidebar')
 
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1 tb-reserve">
                 @if (session('status'))
                     <div class="mx-auto max-w-6xl px-4 pt-6">
                         <p class="card !p-3 text-sm">{{ session('status') }}</p>
@@ -19,6 +19,11 @@
             </div>
         </div>
     </main>
+ {{-- Popup Tambah Tugas (+ panel Tinjau Saran AI) --}}
+    @include('partials.modal-tugas')
+
+    {{-- Popup Detail Tugas --}}
+    @include('partials.modal-detail')
 
     {{-- mt-0: footer menempel langsung ke bawah area aplikasi --}}
     @include('partials.footer', ['mt' => 'mt-0'])

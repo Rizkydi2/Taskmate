@@ -37,7 +37,10 @@ class MoodleController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
-        $request->session()->put('role', $user->role);
+        $request->session()->put([
+            'role' => $user->role,
+            'nama' => $user->name,
+        ]);
 
         return redirect()
             ->route('dashboard')

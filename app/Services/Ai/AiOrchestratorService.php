@@ -4,6 +4,7 @@ namespace App\Services\Ai;
 
 use App\Models\Task;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -16,10 +17,11 @@ class AiOrchestratorService
     ) {}
 
     /**
-     * Menghasilkan saran tag & prioritas untuk pratinjau form tugas.
-     * Menjalankan validasi response AI, pemicuan fallback otomatis, dan logging (FR-05 s.d. FR-08).
+     * TM-10, TM-12, TM-13, TM-14, TM-15:
+     * Menghasilkan saran tag & prioritas untuk pratinjau form tugas tanpa menyimpan ke DB.
      *
-     * @return array{ai: bool, g: array<int, string>, p: string, ct: bool, cp: bool, r: string}
+     * @param  array<int, string>  $loggedFeatures
+     * @return array{ai: bool, source: string, g: array<int, string>, p: string, ct: bool, cp: bool, r: string}
      */
     public function suggestForTask(
         int $userId,
@@ -27,25 +29,14 @@ class AiOrchestratorService
         string $courseName,
         Carbon $deadline,
         ?string $description = null,
-        bool $simulateFailure = false
+        bool $simulateFailure = false,
+        array $loggedFeatures = ['tagging', 'priority']
     ): array {
         if ($simulateFailure) {
-            $fallback = $this->fallbackService->suggestTaskAttributes($courseName, $deadline);
-            $this->logService->record($userId, 'tagging', 'gagal', null, true, 'SIMULATED_FAIL');
-            $this->logService->record($userId, 'priority', 'gagal', null, true, 'SIMULATED_FAIL');
-
-            return [
-                'ai' => false,
-                'g' => $fallback['tags'],
-                'p' => $fallback['priority'],
-                'ct' => true,
-                'cp' => true,
-                'r' => $fallback['reason'],
-            ];
+            return $this->fallbackTaskResponse($userId, $courseName, $deadline, 'gagal', 'SIMULATED_FAIL', $loggedFeatures);
         }
 
-        // Jika API key LLM dikonfigurasi, panggil layanan LLM eksternal
-        if (filled(config('services.llm.api_url')) && filled(config('services.llm.api_key'))) {
+        if ($this->isLlmConfigured()) {
             try {
                 $result = $this->llmClient->suggestTaskAttributes([
                     'title' => $title,
@@ -58,16 +49,24 @@ class AiOrchestratorService
                 $priority = (string) ($result['priority'] ?? '');
                 $reason = mb_substr(trim((string) ($result['reason'] ?? '')), 0, 200);
 
-                if (empty($validTags) || ! in_array($priority, Task::PRIORITIES, true) || $reason === '') {
+                // Validasi ketat response AI sesuai FR-05 AC1 & FR-07 AC1 (TM-13)
+                if (
+                    empty($validTags)
+                    || count($validTags) > 5
+                    || ! in_array($priority, Task::PRIORITIES, true)
+                    || $reason === ''
+                ) {
                     throw new \RuntimeException('BAD_JSON');
                 }
 
                 $latency = $result['latency_ms'] ?? null;
-                $this->logService->record($userId, 'tagging', 'sukses', $latency, false);
-                $this->logService->record($userId, 'priority', 'sukses', $latency, false);
+                foreach ($loggedFeatures as $feature) {
+                    $this->logService->record($userId, $feature, 'sukses', $latency, false);
+                }
 
                 return [
                     'ai' => true,
+                    'source' => 'AI',
                     'g' => $validTags,
                     'p' => $priority,
                     'ct' => true,
@@ -76,39 +75,195 @@ class AiOrchestratorService
                 ];
             } catch (Throwable $e) {
                 $code = $e->getMessage() ?: 'LLM_ERROR';
-                $status = match (true) {
-                    str_contains($code, 'TIMEOUT') => 'timeout',
-                    $code === 'BAD_JSON' => 'tidak_valid',
-                    default => 'gagal',
-                };
+                $status = $this->mapErrorStatus($code);
 
-                $fallback = $this->fallbackService->suggestTaskAttributes($courseName, $deadline);
-                $this->logService->record($userId, 'tagging', $status, null, true, $code);
-                $this->logService->record($userId, 'priority', $status, null, true, $code);
-
-                return [
-                    'ai' => false,
-                    'g' => $fallback['tags'],
-                    'p' => $fallback['priority'],
-                    'ct' => true,
-                    'cp' => true,
-                    'r' => $fallback['reason'],
-                ];
+                return $this->fallbackTaskResponse($userId, $courseName, $deadline, $status, $code, $loggedFeatures);
             }
         }
 
-        // Jika kredensial LLM belum diisi di .env, gunakan Fallback rule-based + catat log
+        return $this->fallbackTaskResponse($userId, $courseName, $deadline, 'gagal', 'LLM_NOT_CONFIGURED', $loggedFeatures);
+    }
+
+    /**
+     * TM-10 (khusus Auto-Tagging).
+     *
+     * @return array{ai: bool, source: string, tags: array<int, string>}
+     */
+    public function suggestTags(
+        int $userId,
+        string $title,
+        string $courseName,
+        Carbon $deadline,
+        ?string $description = null,
+        bool $simulateFailure = false
+    ): array {
+        $result = $this->suggestForTask($userId, $title, $courseName, $deadline, $description, $simulateFailure, ['tagging']);
+
+        return [
+            'ai' => $result['ai'],
+            'source' => $result['source'],
+            'tags' => $result['g'],
+        ];
+    }
+
+    /**
+     * TM-10 (khusus Rekomendasi Prioritas).
+     *
+     * @return array{ai: bool, source: string, priority: string, reason: string}
+     */
+    public function suggestPriority(
+        int $userId,
+        string $title,
+        string $courseName,
+        Carbon $deadline,
+        ?string $description = null,
+        bool $simulateFailure = false
+    ): array {
+        $result = $this->suggestForTask($userId, $title, $courseName, $deadline, $description, $simulateFailure, ['priority']);
+
+        return [
+            'ai' => $result['ai'],
+            'source' => $result['source'],
+            'priority' => $result['p'],
+            'reason' => $result['r'],
+        ];
+    }
+
+    /**
+     * TM-11, TM-12, TM-13, TM-15 (FR-05 AC2-AC3, FR-07, FR-08):
+     * Ringkasan tugas mingguan untuk tugas belum selesai dengan deadline 7 hari ke depan.
+     * Bila kosong, tampilkan pesan tanpa memanggil AI dan tanpa mencatat log gagal.
+     *
+     * @param  Collection<int, Task>  $weeklyTasks
+     * @return array{empty: bool, ai: bool, source: ?string, summary: string, items: array<int, array<string, string>>}
+     */
+    public function generateWeeklySummary(
+        int $userId,
+        Collection $weeklyTasks,
+        bool $simulateFailure = false
+    ): array {
+        $ordered = $weeklyTasks->sortBy('deadline')->values();
+
+        if ($ordered->isEmpty()) {
+            return [
+                'empty' => true,
+                'ai' => false,
+                'source' => null,
+                'summary' => 'Tidak ada tugas belum selesai dengan deadline dalam 7 hari ke depan.',
+                'items' => [],
+            ];
+        }
+
+        $items = $ordered->map(fn (Task $task) => [
+            'judul' => $task->title,
+            'matkul' => $task->course_name,
+            'deadline' => $task->deadline->copy()->timezone('Asia/Jakarta')->translatedFormat('d M Y H:i').' WIB',
+        ])->all();
+
+        if ($simulateFailure) {
+            return $this->fallbackSummaryResponse($userId, $ordered, $items, 'gagal', 'SIMULATED_FAIL');
+        }
+
+        if ($this->isLlmConfigured()) {
+            try {
+                // TM-12: hanya kirim field minimal (title, course_name, deadline, description opsional)
+                $minimalTasks = $ordered->map(fn (Task $task) => [
+                    'title' => $task->title,
+                    'course_name' => $task->course_name,
+                    'deadline' => $task->deadline->copy()->timezone('Asia/Jakarta')->toIso8601String(),
+                    'description' => $task->description,
+                ])->all();
+
+                $result = $this->llmClient->generateWeeklySummary($minimalTasks);
+                $summary = trim((string) ($result['summary'] ?? ''));
+
+                if ($summary === '') {
+                    throw new \RuntimeException('BAD_JSON');
+                }
+
+                $this->logService->record($userId, 'summary', 'sukses', $result['latency_ms'] ?? null, false);
+
+                return [
+                    'empty' => false,
+                    'ai' => true,
+                    'source' => 'AI',
+                    'summary' => $summary,
+                    'items' => $items,
+                ];
+            } catch (Throwable $e) {
+                $code = $e->getMessage() ?: 'LLM_ERROR';
+
+                return $this->fallbackSummaryResponse($userId, $ordered, $items, $this->mapErrorStatus($code), $code);
+            }
+        }
+
+        return $this->fallbackSummaryResponse($userId, $ordered, $items, 'gagal', 'LLM_NOT_CONFIGURED');
+    }
+
+    private function isLlmConfigured(): bool
+    {
+        return filled(config('services.llm.api_url')) && filled(config('services.llm.api_key'));
+    }
+
+    private function mapErrorStatus(string $code): string
+    {
+        return match (true) {
+            str_contains($code, 'TIMEOUT') => 'timeout',
+            $code === 'BAD_JSON' => 'tidak_valid',
+            default => 'gagal',
+        };
+    }
+
+    /**
+     * @param  array<int, string>  $loggedFeatures
+     * @return array{ai: bool, source: string, g: array<int, string>, p: string, ct: bool, cp: bool, r: string}
+     */
+    private function fallbackTaskResponse(
+        int $userId,
+        string $courseName,
+        Carbon $deadline,
+        string $logStatus,
+        string $errorCode,
+        array $loggedFeatures
+    ): array {
         $fallback = $this->fallbackService->suggestTaskAttributes($courseName, $deadline);
-        $this->logService->record($userId, 'tagging', 'gagal', null, true, 'LLM_NOT_CONFIGURED');
-        $this->logService->record($userId, 'priority', 'gagal', null, true, 'LLM_NOT_CONFIGURED');
+
+        foreach ($loggedFeatures as $feature) {
+            $this->logService->record($userId, $feature, $logStatus, null, true, $errorCode);
+        }
 
         return [
             'ai' => false,
+            'source' => 'Fallback',
             'g' => $fallback['tags'],
             'p' => $fallback['priority'],
             'ct' => true,
             'cp' => true,
             'r' => $fallback['reason'],
+        ];
+    }
+
+    /**
+     * @param  Collection<int, Task>  $ordered
+     * @param  array<int, array<string, string>>  $items
+     * @return array{empty: bool, ai: bool, source: string, summary: string, items: array<int, array<string, string>>}
+     */
+    private function fallbackSummaryResponse(
+        int $userId,
+        Collection $ordered,
+        array $items,
+        string $logStatus,
+        string $errorCode
+    ): array {
+        $summary = $this->fallbackService->buildWeeklySummary($ordered);
+        $this->logService->record($userId, 'summary', $logStatus, null, true, $errorCode);
+
+        return [
+            'empty' => false,
+            'ai' => false,
+            'source' => 'Fallback',
+            'summary' => $summary,
+            'items' => $items,
         ];
     }
 
@@ -119,7 +274,8 @@ class AiOrchestratorService
     private function sanitizeTags(array $tags): array
     {
         return collect($tags)
-            ->map(fn ($tag) => mb_substr(trim(Str::lower((string) $tag)), 0, 30))
+            ->filter(fn ($tag) => is_string($tag))
+            ->map(fn (string $tag) => mb_substr(trim(Str::lower($tag)), 0, 30))
             ->filter(fn (string $tag) => $tag !== '')
             ->unique()
             ->take(5)

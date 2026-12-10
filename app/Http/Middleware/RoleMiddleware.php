@@ -19,9 +19,12 @@ class RoleMiddleware
             return redirect()->route('masuk');
         }
 
-        // Sinkronkan session('role') agar sidebar & header Blade tetap akurat tanpa ubah UI
-        if (session('role') !== $user->role) {
-            session(['role' => $user->role]);
+        // Sinkronkan session('role') & session('nama') agar sidebar & topbar Blade tetap akurat tanpa ubah UI
+        if (session('role') !== $user->role || session('nama') !== $user->name) {
+            session([
+                'role' => $user->role,
+                'nama' => $user->name,
+            ]);
         }
 
         if ($user->role !== $role) {

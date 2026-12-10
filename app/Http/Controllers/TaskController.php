@@ -9,22 +9,41 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Throwable;
 
 class TaskController extends Controller
 {
     /**
-     * TM-04 & FR-03: Daftar tugas milik pengguna dengan filter kombinasi AND dan sort.
+     * TM-04, TM-07 (Filter kombinasi AND), & TM-08 (Sort): Daftar tugas milik pengguna.
      */
     public function index(Request $request): View
     {
         $user = $request->user();
         $semua = $user->tasks()->with('tags')->get();
 
-        $dari = $request->input('dari');
-        $sampai = $request->input('sampai');
+        $dariRaw = $request->input('dari');
+        $sampaiRaw = $request->input('sampai');
+        $dari = null;
+        $sampai = null;
         $galat = null;
 
-        if ($dari && $sampai && $sampai < $dari) {
+        if ($dariRaw) {
+            try {
+                $dari = Carbon::parse((string) $dariRaw, 'Asia/Jakarta')->startOfDay();
+            } catch (Throwable) {
+                $galat = 'Format tanggal filter tidak valid.';
+            }
+        }
+
+        if ($sampaiRaw) {
+            try {
+                $sampai = Carbon::parse((string) $sampaiRaw, 'Asia/Jakarta')->endOfDay();
+            } catch (Throwable) {
+                $galat = 'Format tanggal filter tidak valid.';
+            }
+        }
+
+        if ($dari && $sampai && $sampai->lt($dari)) {
             $galat = 'Tanggal akhir tidak boleh lebih awal dari tanggal mulai.';
             $dari = $sampai = null;
         }
@@ -32,11 +51,11 @@ class TaskController extends Controller
         $query = $user->tasks()->with('tags');
 
         if ($dari) {
-            $query->where('deadline', '>=', Carbon::parse($dari, 'Asia/Jakarta')->startOfDay());
+            $query->where('deadline', '>=', $dari);
         }
 
         if ($sampai) {
-            $query->where('deadline', '<=', Carbon::parse($sampai, 'Asia/Jakarta')->endOfDay());
+            $query->where('deadline', '<=', $sampai);
         }
 
         if ($request->filled('status') && in_array($request->input('status'), Task::STATUSES, true)) {
@@ -79,19 +98,13 @@ class TaskController extends Controller
     }
 
     /**
-     * TM-04: Halaman form tambah tugas.
+     * TM-04: Arahkan ke Daftar Tugas dengan popup Tambah Tugas terbuka (?tambah=1).
      */
-    public function create(Request $request): View
+    public function create(Request $request): RedirectResponse
     {
         $this->authorize('create', Task::class);
 
-        return view('pengguna.tugas-form', [
-            'mode' => 'tambah',
-            'tugas' => null,
-            'saran' => null,
-            'gagal' => false,
-            'semuaTugas' => $request->user()->tasks()->with('tags')->get(),
-        ]);
+        return redirect()->route('tugas.index', ['tambah' => 1]);
     }
 
     /**
@@ -182,13 +195,16 @@ class TaskController extends Controller
 
         $task->syncTagNames($data['tag'] ?? []);
 
-        return redirect()
-            ->route('tugas.detail', $task->id)
-            ->with('status', 'Tugas berhasil diperbarui.');
+        // Dari popup modal (Daftar Tugas) kembali ke daftar; dari halaman ubah penuh ke halaman detail
+        $redirect = $request->input('_form') === 'ubah'
+            ? redirect()->route('tugas.index')
+            : redirect()->route('tugas.detail', $task->id);
+
+        return $redirect->with('status', 'Tugas berhasil diperbarui.');
     }
 
     /**
-     * TM-03 & FR-03 AC1: Satu aksi tandai selesai / kembalikan status.
+     * TM-03 & TM-06 (FR-03 AC1): Satu aksi tandai selesai / kembalikan status.
      */
     public function toggleComplete(Request $request, Task $task): RedirectResponse
     {

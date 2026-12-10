@@ -12,13 +12,17 @@ class RegisterRequest extends FormRequest
     }
 
     /**
+     * Mendukung form registrasi frontend baru (email, phone, password)
+     * maupun format nama + konfirmasi password (kompatibel SRS FR-01 AC1).
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
-            'nama' => ['required', 'string', 'max:255'],
+            'nama' => ['nullable', 'string', 'max:255'],
             'email' => ['required', 'string', 'email:filter', 'max:255', 'unique:users,email'],
+            'phone' => ['nullable', 'required_without:nama', 'regex:/^\+?[0-9\s-]{8,15}$/'],
             'password' => ['required', 'string', 'min:8'],
             'password_confirmation' => ['nullable', 'same:password'],
         ];
@@ -30,13 +34,14 @@ class RegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'nama.required' => 'Nama lengkap wajib diisi.',
             'nama.max' => 'Nama lengkap maksimal 255 karakter.',
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
+            'email.required' => 'Masukkan alamat email yang valid',
+            'email.email' => 'Masukkan alamat email yang valid',
             'email.unique' => 'Email sudah terdaftar.',
-            'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal 8 karakter.',
+            'phone.required_without' => 'Masukkan nomor HP yang valid',
+            'phone.regex' => 'Masukkan nomor HP yang valid',
+            'password.required' => 'Minimal 8 karakter',
+            'password.min' => 'Minimal 8 karakter',
             'password_confirmation.same' => 'Konfirmasi password tidak sama.',
         ];
     }
