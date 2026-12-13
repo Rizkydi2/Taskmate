@@ -41,7 +41,41 @@
     @endphp
 
     <div class="mx-auto max-w-6xl px-4 py-8"
-         x-data="{ ringkasan: false, aiGagal: false, info: null, data: @js($info), hp: null }"
+         x-data="{
+             ringkasan: false,
+             memuatRingkasan: false,
+             aiGagal: false,
+             galatRingkasan: '',
+             hasilRingkasan: null,
+             info: null,
+             data: @js($info),
+             hp: null,
+             async buatRingkasan() {
+                 if (this.memuatRingkasan) return;
+                 this.ringkasan = true;
+                 this.memuatRingkasan = true;
+                 this.galatRingkasan = '';
+                 try {
+                     const r = await fetch(@js(route('ai.weekly_summary')), {
+                         method: 'POST',
+                         headers: {
+                             'Accept': 'application/json',
+                             'Content-Type': 'application/json',
+                             'X-CSRF-TOKEN': @js(csrf_token()),
+                             'X-Requested-With': 'XMLHttpRequest',
+                         },
+                         body: JSON.stringify({ gagal: this.aiGagal }),
+                     });
+                     const j = await r.json().catch(() => ({}));
+                     if (!r.ok) throw new Error(j.message || 'Ringkasan mingguan tidak dapat dimuat.');
+                     this.hasilRingkasan = j;
+                 } catch (e) {
+                     this.galatRingkasan = e.message || 'Ringkasan mingguan tidak dapat dimuat.';
+                 } finally {
+                     this.memuatRingkasan = false;
+                 }
+             }
+         }"
          @keydown.escape.window="info = null">
 
         <div class="flex items-center justify-between">
@@ -152,7 +186,8 @@
                     <h2 class="font-bold">Ringkasan tugas mingguan</h2>
                     <p class="text-sm text-mu">Berisi tugas belum selesai dengan deadline dalam 7 hari ke depan.</p>
                 </div>
-                <button type="button" class="btn" @click="ringkasan = true">Ringkasan Mingguan AI</button>
+                <button type="button" class="btn" @click="buatRingkasan()" :disabled="memuatRingkasan"
+                        x-text="memuatRingkasan ? 'Memuat ringkasan…' : 'Ringkasan Mingguan AI'">Ringkasan Mingguan AI</button>
             </div>
 
             <div class="mt-4 rounded-xl border border-dashed border-ln bg-bg p-4 text-sm text-mu" x-show="!ringkasan">
@@ -160,26 +195,31 @@
             </div>
 
             <div class="mt-4 rounded-xl border border-dashed border-ln bg-bg p-4" x-show="ringkasan" x-cloak>
-                @if ($mingguIni->isEmpty())
-                    <p class="text-sm">Tidak ada tugas belum selesai dengan deadline dalam 7 hari ke depan.</p>
-                @else
-                    <div class="mb-2">
-                        <span class="chip !bg-br !text-on !border-br" x-show="!aiGagal">AI</span>
-                        <span class="chip" x-show="aiGagal">Fallback</span>
+                <p class="text-sm text-mu" x-show="memuatRingkasan">Membuat ringkasan mingguan…</p>
+                <p class="text-sm text-warn" x-show="!memuatRingkasan && galatRingkasan" x-text="galatRingkasan"></p>
+
+                <template x-if="!memuatRingkasan && !galatRingkasan && hasilRingkasan">
+                    <div>
+                        <p class="text-sm" x-show="hasilRingkasan.empty" x-text="hasilRingkasan.summary"></p>
+
+                        <div x-show="!hasilRingkasan.empty">
+                            <div class="mb-2">
+                                <span class="chip !bg-br !text-on !border-br" x-show="hasilRingkasan.ai">AI</span>
+                                <span class="chip" x-show="!hasilRingkasan.ai">Fallback</span>
+                            </div>
+                            <p class="mb-2 text-sm" x-show="hasilRingkasan.ai" x-text="hasilRingkasan.summary"></p>
+                            <ol class="list-inside list-decimal space-y-1 text-sm">
+                                <template x-for="(item, idx) in hasilRingkasan.items" :key="idx">
+                                    <li x-text="item.judul + ', ' + item.matkul + ', ' + item.deadline"></li>
+                                </template>
+                            </ol>
+                        </div>
                     </div>
-                    <p class="mb-2 text-sm" x-show="!aiGagal">
-                        Ada {{ $mingguIni->count() }} tugas yang jatuh tempo dalam 7 hari. Mulai dari “{{ $mingguIni->first()->judul }}” karena paling dekat deadline-nya.
-                    </p>
-                    <ol class="list-inside list-decimal space-y-1 text-sm">
-                        @foreach ($mingguIni as $t)
-                            <li>{{ $t->judul }}, {{ $t->matkul }}, {{ $t->deadline->translatedFormat('d M Y H:i') }} WIB</li>
-                        @endforeach
-                    </ol>
-                @endif
+                </template>
             </div>
 
             <label class="mt-3 flex items-center gap-2 text-xs text-mu">
-                <input type="checkbox" x-model="aiGagal"> Simulasikan API AI gagal (tampilkan Fallback)
+                <input type="checkbox" x-model="aiGagal" @change="if (ringkasan) buatRingkasan()"> Simulasikan API AI gagal (tampilkan Fallback)
             </label>
         </div>
 

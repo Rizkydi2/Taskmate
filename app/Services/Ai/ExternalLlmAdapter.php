@@ -13,8 +13,10 @@ class ExternalLlmAdapter implements LlmClientInterface
         // TM-12 / FR-05 AC3: Strict whitelist — 0 nama pengguna, email, phone, ID akun, atau password
         $minimalPayload = $this->whitelistTaskPayload($payload);
 
+        $nowWib = now('Asia/Jakarta')->format('Y-m-d H:i');
+
         [$decoded, $latencyMs] = $this->callLlm(
-            systemPrompt: 'Kembalikan JSON valid dengan field: tags (array 1-5 string maks 30 karakter), priority ("High"|"Medium"|"Low"), reason (string bahasa Indonesia maks 200 karakter).',
+            systemPrompt: "Waktu saat ini (WIB): {$nowWib}. Kembalikan JSON valid dengan field: tags (array 1-5 string maks 30 karakter), priority (\"High\"|\"Medium\"|\"Low\"; jika deadline sudah lewat atau <=2 hari pilih High, 3-7 hari Medium, >7 hari Low), reason (string bahasa Indonesia maks 200 karakter).",
             userPayload: $minimalPayload,
         );
 
@@ -34,8 +36,10 @@ class ExternalLlmAdapter implements LlmClientInterface
             $tasks
         ));
 
+        $nowWib = now('Asia/Jakarta')->format('Y-m-d H:i');
+
         [$decoded, $latencyMs] = $this->callLlm(
-            systemPrompt: 'Buat ringkasan tugas kuliah mingguan singkat dalam bahasa Indonesia berdasarkan daftar tugas 7 hari ke depan. Kembalikan JSON valid dengan field: summary (string).',
+            systemPrompt: "Waktu saat ini (WIB): {$nowWib}. Buat ringkasan tugas kuliah mingguan singkat (2-3 kalimat) dalam bahasa Indonesia berdasarkan daftar tugas 7 hari ke depan, sebutkan tugas mana yang paling mendesak terlebih dahulu. Kembalikan JSON valid dengan field: summary (string).",
             userPayload: ['tasks' => $minimalTasks],
         );
 
